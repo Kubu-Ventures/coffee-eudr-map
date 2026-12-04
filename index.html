@@ -127,7 +127,7 @@ details p{margin:6px 0}
       <summary>Method, limits and sources</summary>
       <p>Coffee belt farmland is land between 1,300 and 2,000 m in both counties, outside national parks, forest reserves and conservancies, and outside Kieni constituency, which grows little coffee. Forest on the EU reference map was measured at 10 m and split into blocks and patches under 10 ha. With a 1,400 to 1,900 m belt the share is 1.8%.</p>
       <p>This measures farmland at coffee altitude, which includes tea, food crops and homesteads. No open farm-level coffee map exists for Kenya. Small gazetted forests missing from open maps count as farmland. A low share does not remove the need to check each farm.</p>
-      <p>Forest 2020: JRC Global Forest Cover 2020 v4. Loss: Hansen Global Forest Change v1.12. Elevation: Copernicus DEM GLO-30. Wards and counties: geoBoundaries. Street map, roads, towns, parks and reserves: © OpenStreetMap contributors. Forest layers are drawn at the EU map's own 10 m detail. Farmland and excluded areas are shown at about 19 m.</p>
+      <p>Forest 2020: JRC Global Forest Cover 2020 v4. Loss: Hansen Global Forest Change v1.12. Elevation: Copernicus DEM GLO-30. Wards and counties: geoBoundaries. Street map, roads, towns, parks and reserves: © OpenStreetMap contributors. Forest layers are drawn at the EU map's own 10 m detail. Farmland and excluded areas are shown at about 19 m. County and ward boundaries come from open boundary data and can be off by up to about 100 m at street level.</p>
     </details>
 
     <div class="cta"><strong>Free check of your first 100 farms</strong>Send a society or supplier register in any spreadsheet format. We return a farm-by-farm report within a week, at no cost.
@@ -188,7 +188,7 @@ Promise.all([loadJSON('data.json'), fetch('forest.json').then(r => { if (!r.ok) 
   const OPAC = {street: {context: 0.5, belt: 0.42}, terrain: {context: 0.85, belt: 0.75}};
   let opac = OPAC.street;
   const ovb = [[D.ov[0], D.ov[1]], [D.ov[2], D.ov[3]]];
-  for (const l of LAYERS) ov[l] = L.imageOverlay('img/' + l + '-ov.png', ovb, {opacity: opac[l]});
+  for (const l of LAYERS) ov[l] = L.imageOverlay('img/' + l + '-ov.png', ovb, {opacity: opac[l], className: 'px'});
   function refresh() {
     const z = map.getZoom(), view = map.getBounds().pad(0.3), detail = z >= DETAIL_ZOOM;
     for (const l of LAYERS) {
@@ -202,7 +202,7 @@ Promise.all([loadJSON('data.json'), fetch('forest.json').then(r => { if (!r.ok) 
       for (const l of c.l.filter(x => LAYERS.includes(x))) {
         const key = l + c.id;
         if (vis && on[l]) {
-          if (!det[key]) det[key] = L.imageOverlay('img/' + l + '-' + c.id + '.png', b, {opacity: opac[l]});
+          if (!det[key]) det[key] = L.imageOverlay('img/' + l + '-' + c.id + '.png', b, {opacity: opac[l], className: 'px'});
           if (!map.hasLayer(det[key])) det[key].addTo(map);
         } else if (det[key] && map.hasLayer(det[key])) map.removeLayer(det[key]);
       }
