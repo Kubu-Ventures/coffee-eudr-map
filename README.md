@@ -8,7 +8,7 @@ Open a ward directly by adding its name to the link, for example `#makuyu` or `#
 
 ## Method
 
-Coffee belt farmland is land between 1,300 and 2,000 m in both counties, outside national parks, forest reserves and conservancies, and outside Kieni constituency, which grows little coffee. Forest on the EU reference map is measured at its native 10 m resolution and split into blocks of 10 ha or more and small patches under 10 ha. Loss is tree-cover loss from 2021 to 2024 on land the EU map classes as forest in 2020. Map layers are shown at about 19 m.
+Coffee belt farmland is land between 1,300 and 2,000 m in both counties, outside national parks, forest reserves and conservancies, and outside Kieni constituency, which grows little coffee. Forest on the EU reference map is measured at its native 10 m resolution and split into blocks of 10 ha or more and small patches under 10 ha. Loss is tree-cover loss from 2021 to 2024 on land the EU map classes as forest in 2020. Forest layers are drawn as polygons at the EU map's own 10 m detail. Farmland and excluded areas are shown at about 19 m.
 
 Limits: this measures farmland at coffee altitude, which includes tea, food crops and homesteads alongside coffee. No open farm-level coffee map exists for Kenya. Small gazetted forests missing from open maps are counted as farmland.
 
