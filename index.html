@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coffee and the EU forest map</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE: a field brief from a geospatial firm, precise and calm, numbers first.
+   IDEA: a survey map sheet, the map is the page, the legend margin carries the finding.
+   PICTURE: Nyeri and Murang'a in terrain shading with the coffee belt and EU map forest laid over it.
+   COLOUR and TYPE: Origin navy and teal, sand for farmland, forest green, red for small patches, magenta for loss. Inter.
+   LAYOUT: legend panel left, full-height map right; below 860px the map sits on top and the panel follows. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1a1f);--panel:light-dark(#ffffff,#122127);--ink:light-dark(#14262d,#e6eef0);--body:light-dark(#3d4a4f,#b9c7cb);--mute:light-dark(#6f7c80,#8c9da2);--rule:light-dark(#d5dee0,#2a3b42);--navy:light-dark(#0d3b48,#9fd3df);--teal:#2f8f7a;--soft:light-dark(#f3f5f5,#172a31);--belt:#e8dab2;--ctx:#cdd8d1;--large:#2e6b3f;--small:#d62828;--loss:#d6127e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.app{display:grid;grid-template-columns:400px minmax(0,1fr);height:100vh}
+aside{background:var(--panel);border-right:1px solid var(--rule);overflow-y:auto;padding:22px 24px 28px}
+#map{height:100%;background:light-dark(#f4f6f6,#0b1418)}
+.brand{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--mute);border-bottom:1px solid var(--navy);padding-bottom:10px}
+.brand b{color:var(--navy);font-weight:700;font-size:16px}
+h1{font-size:23px;line-height:1.2;font-weight:600;color:var(--navy);margin:18px 0 10px;text-wrap:balance;letter-spacing:-.2px}
+.lead{margin:0 0 16px;color:var(--body)}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.figs div{padding:10px 8px 10px 0}.figs div+div{padding-left:10px;border-left:1px solid var(--rule)}
+.figs strong{display:block;font-size:20px;line-height:1.15;color:var(--navy);font-weight:600;white-space:nowrap}
+.figs span{display:block;font-size:12.5px;color:var(--body);line-height:1.35;margin-top:3px}
+h2{font-size:13px;font-weight:600;color:var(--navy);margin:22px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--rule)}
+label.find{display:block;font-size:13px;color:var(--mute);margin-bottom:6px}
+select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--soft);border:1px solid var(--rule);border-radius:4px;padding:10px;min-height:44px}
+select:focus-visible,button:focus-visible,input:focus-visible+span,a:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.card{margin-top:10px;background:var(--soft);border-left:3px solid var(--teal);padding:12px 14px;font-size:14px}
+.card h3{margin:0 0 6px;font-size:16px;color:var(--navy)}
+.card dl{display:grid;grid-template-columns:1fr auto;gap:3px 12px;margin:0}.card dt{color:var(--body)}.card dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink);font-weight:500;white-space:nowrap}
+.card p{margin:6px 0 0;color:var(--body)}
+.card a,.pop a{color:var(--teal);font-weight:600;text-decoration:none}
+.base{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--rule);border-radius:4px;overflow:hidden}
+.base label{position:relative;cursor:pointer}
+.base input{position:absolute;opacity:0}
+.base span{display:flex;align-items:center;justify-content:center;min-height:44px;font-size:14px;color:var(--body)}
+.base label+label span{border-left:1px solid var(--rule)}
+.base input:checked+span{background:var(--navy);color:var(--panel);font-weight:600}
+.base input:focus-visible+span{outline:2px solid var(--teal);outline-offset:-3px}
+.layers{list-style:none;margin:0;padding:0}
+.layers label{display:flex;align-items:center;gap:10px;min-height:38px;cursor:pointer;font-size:14px}
+.layers input{position:absolute;opacity:0;pointer-events:none}
+.layers .sw{flex:0 0 18px;height:18px;border-radius:3px;border:1px solid rgba(0,0,0,.18);position:relative}
+.layers input:not(:checked)+.sw{opacity:.25}
+.layers input:checked+.sw::after{content:"";position:absolute;left:5px;top:1px;width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg);filter:drop-shadow(0 0 1px rgba(0,0,0,.7))}
+.layers input:not(:checked)~em{color:var(--mute)}
+.layers em{font-style:normal}
+.top{list-style:none;margin:0;padding:0;counter-reset:t}
+.top button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:24px 1fr auto;gap:8px;align-items:center;width:100%;min-height:44px;padding:6px 0;border-bottom:1px solid var(--rule);cursor:pointer;font-size:14px}
+.top button:hover b{text-decoration:underline}
+.top i{font-style:normal;width:22px;height:22px;border-radius:50%;background:var(--navy);color:var(--panel);font-size:12px;font-weight:600;display:grid;place-items:center}
+.top small{color:var(--mute);font-size:13px;text-align:right;white-space:nowrap}
+.top b{font-weight:600;color:var(--ink)}.top span{display:block;color:var(--mute);font-size:12.5px}
+p.sm{font-size:14px;color:var(--body);margin:0 0 8px}
+details{margin-top:14px;font-size:14px;color:var(--body);border-top:1px solid var(--rule);padding-top:8px}
+summary{cursor:pointer;color:var(--navy);font-weight:600;min-height:32px;display:flex;align-items:center}
+details p{margin:6px 0}
+.cta{margin-top:22px;background:#0d3b48;color:#dfeaed;padding:16px;font-size:14px}
+.cta strong{display:block;color:#fff;font-size:16px;margin-bottom:4px}
+.cta .ct{margin-top:10px;font-size:14px;color:#fff;line-height:1.6}
+.note{font-size:13px;color:var(--mute);margin-top:12px}
+.leaflet-container{font:inherit;background:light-dark(#f4f6f6,#0b1418)}
+.leaflet-image-layer.px{image-rendering:pixelated}
+.leaflet-control-attribution{font-size:10.5px;max-width:70%}
+.town.minor{font-weight:500;font-size:10.5px}
+.leaflet-popup-content{margin:12px 14px;font-size:14px;line-height:1.45;min-width:220px}
+.pop h3{margin:0 0 4px;font-size:15px;color:#0d3b48}.pop dl{display:grid;grid-template-columns:1fr auto;gap:2px 12px;margin:6px 0}.pop dd{margin:0;text-align:right;font-weight:600;white-space:nowrap}.pop p{margin:6px 0 0;color:#3d4a4f}
+.town{font-size:11.5px;font-weight:600;color:#14262d;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff;white-space:nowrap;pointer-events:none}
+.rank{width:22px;height:22px;border-radius:50%;background:#0d3b48;color:#fff;border:2px solid #fff;font-size:11px;font-weight:700;display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+#status{position:absolute;z-index:500;left:50%;top:14px;transform:translateX(-50%);background:var(--panel);color:var(--ink);border:1px solid var(--rule);padding:8px 14px;font-size:14px;border-radius:4px}
+.mapwrap{position:relative;height:100%}
+@media(max-width:860px){.app{grid-template-columns:1fr;height:auto}.mapwrap{height:68vh;order:-1}aside{border-right:0;border-top:1px solid var(--rule)}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="brand"><b>Origin</b><span>Field brief · December 2026</span></div>
+    <h1>The EU forest map shows forest on 1.6% of coffee belt farmland in Nyeri and Murang'a</h1>
+    <p class="lead">For buyers of Kenyan coffee, forest is a small and local risk. The larger gap is proving where each farm is. Zoom in, switch layers, or pick a ward to see its figures.</p>
+    <div class="figs" id="figs">
+      <div><strong>256,540 ha</strong><span>coffee belt farmland measured</span></div>
+      <div><strong>1.6%</strong><span>shown as forest on the EU map</span></div>
+      <div><strong>476 ha</strong><span>of that forest lost 2021 to 2024</span></div>
+    </div>
+
+    <h2>Find a ward</h2>
+    <label class="find" for="ward">Select a ward to zoom to it and see its figures. Each ward has its own link to share.</label>
+    <select id="ward"><option value="">Choose a ward</option></select>
+    <div id="card"></div>
+
+    <h2>Background</h2>
+    <div class="base" role="radiogroup" aria-label="Background map">
+      <label><input type="radio" name="base" value="street" checked><span>Street map</span></label>
+      <label><input type="radio" name="base" value="terrain"><span>Terrain</span></label>
+    </div>
+
+    <h2>Layers</h2>
+    <ul class="layers" id="layers">
+      <li><label><input type="checkbox" data-l="belt" checked><span class="sw" style="background:var(--belt)"></span><em>Coffee belt farmland, 1,300 to 2,000 m</em></label></li>
+      <li><label><input type="checkbox" data-l="large" checked><span class="sw" style="background:var(--large)"></span><em>EU map forest, blocks of 10 ha or more</em></label></li>
+      <li><label><input type="checkbox" data-l="small" checked><span class="sw" style="background:var(--small)"></span><em>EU map forest, small patches under 10 ha</em></label></li>
+      <li><label><input type="checkbox" data-l="loss" checked><span class="sw" style="background:var(--loss)"></span><em>EU map forest lost 2021 to 2024</em></label></li>
+      <li><label><input type="checkbox" data-l="context" checked><span class="sw" style="background:var(--ctx)"></span><em>Parks, reserves and Kieni, excluded</em></label></li>
+      <li><label><input type="checkbox" data-v="wards" checked><span class="sw" style="background:transparent;border:2px solid #0d3b48"></span><em>Ward boundaries</em></label></li>
+
+    </ul>
+
+    <h2>Wards where farms are most likely to be flagged</h2>
+    <ul class="top" id="top"></ul>
+    <p class="note">Ranked by area of small forest patches. 49 of the 57 wards measured have less than 1% of their belt farmland on the EU map.</p>
+
+    <h2>What this means</h2>
+    <p class="sm"><b>Buyers.</b> Most coffee from these counties carries little forest risk on the EU's own map. What blocks compliance is missing farm locations.</p>
+    <p class="sm"><b>Forest lost since 2020</b> is concentrated: 82% is in Makuyu, Kakuzi/Mitubiri and Kimorori/Wempa, an area of large estates where harvesting planted trees also shows as loss. Farms there need a documented field check.</p>
+    <p class="sm"><b>Everyone else.</b> The work is collecting accurate farm locations and cleaning society registers. About 30% of Kenya's coffee plots had been identified from satellite imagery by 2025 (Kenya Space Agency, reported by FAO).</p>
+
+    <details>
+      <summary>Method, limits and sources</summary>
+      <p>Coffee belt farmland is land between 1,300 and 2,000 m in both counties, outside national parks, forest reserves and conservancies, and outside Kieni constituency, which grows little coffee. Forest on the EU reference map was measured at 10 m and split into blocks and patches under 10 ha. With a 1,400 to 1,900 m belt the share is 1.8%.</p>
+      <p>This measures farmland at coffee altitude, which includes tea, food crops and homesteads. No open farm-level coffee map exists for Kenya. Small gazetted forests missing from open maps count as farmland. A low share does not remove the need to check each farm.</p>
+      <p>Forest 2020: JRC Global Forest Cover 2020 v4. Loss: Hansen Global Forest Change v1.12. Elevation: Copernicus DEM GLO-30. Wards and counties: geoBoundaries. Street map, roads, towns, parks and reserves: © OpenStreetMap contributors. Map layers shown at about 19 m when zoomed in.</p>
+    </details>
+
+    <div class="cta"><strong>Free check of your first 100 farms</strong>Send a society or supplier register in any spreadsheet format. We return a farm-by-farm report within a week, at no cost.
+      <div class="ct">collins.kubu@gmail.com<br>+254 743 868 407 (phone and WhatsApp)<br><a href="https://www.origin.co.ke" style="color:#9fe0cf">www.origin.co.ke</a></div>
+    </div>
+    <p class="note">Origin Apex Solutions Africa Limited, Nairobi, Kenya.</p>
+  </aside>
+  <div class="mapwrap"><div id="map"></div><div id="status">Loading map data…</div></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => Number(n).toLocaleString('en-US');
+const status = $('#status');
+const LAYERS = ['context', 'belt', 'large', 'small', 'loss'];
+const DETAIL_ZOOM = 12;
+
+async function loadJSON(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const reader = r.body.getReader(); const parts = []; let got = 0;
+  for (;;) { const {done, value} = await reader.read(); if (done) break; parts.push(value); got += value.length; status.textContent = 'Loading map data… ' + Math.round(got / 1024) + ' KB'; }
+  return JSON.parse(new TextDecoder().decode(new Uint8Array(await new Blob(parts).arrayBuffer())));
+}
+
+function satLink(lat, lng) {
+  return 'https://www.google.com/maps/@' + lat.toFixed(5) + ',' + lng.toFixed(5) + ',700m/data=!3m1!1e3';
+}
+
+function wardHTML(p, lat, lng, tag) {
+  let h = '<h3>' + esc(p.n) + '</h3><div style="color:var(--mute,#6f7c80);font-size:13px">' + esc(p.c) + ' County' + (p.r ? ', rank ' + esc(p.r) + ' for small patches' : '') + '</div>';
+  if (p.x) h += '<p>Kieni constituency, left out of the study: it lies at coffee altitude but grows little coffee.</p>';
+  else if (p.b == null) h += '<p>Less than 200 ha of coffee belt farmland in this ward, so it is not ranked.</p>';
+  else h += '<dl><dt>Coffee belt farmland</dt><dd>' + fmt(p.b) + ' ha</dd><dt>Forest on EU map</dt><dd>' + fmt(p.f) + ' ha (' + esc(p.p) + '%)</dd><dt>Small patches</dt><dd>' + fmt(p.s) + ' ha</dd><dt>Forest lost 2021 to 2024</dt><dd>' + fmt(p.l) + ' ha</dd></dl>';
+  if (lat != null) h += '<p><a href="' + satLink(lat, lng) + '" target="_blank" rel="noopener">View satellite imagery of this spot ↗</a></p>';
+  return '<div class="' + tag + '">' + h + '</div>';
+}
+
+loadJSON('data.json').then(D => {
+  status.textContent = 'Drawing map…';
+  const [s, w, n, e] = D.bounds;
+  const map = L.map('map', {zoomSnap: 0.5, minZoom: 8, maxZoom: 18, maxBounds: [[s - 0.3, w - 0.4], [n + 0.3, e + 0.4]]});
+  map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
+  map.attributionControl.addAttribution('Forest: JRC GFC2020 v4 · Loss: Hansen GFC v1.12 · Elevation: Copernicus DEM · Wards: geoBoundaries');
+  map.fitBounds([[s, w], [n, e]], {padding: [10, 10]});
+  const hb = D.hs;
+  const street = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'});
+  const terrain = L.imageOverlay('img/hillshade.jpg', [[hb[0], hb[1]], [hb[2], hb[3]]], {opacity: 1});
+  let base = 'street';
+  street.addTo(map);
+
+  // raster layers: one overview image per layer when zoomed out, detail chunks in view when zoomed in
+  const on = {context: true, belt: true, large: true, small: true, loss: true};
+  const ov = {}, det = {};
+  const OPAC = {street: {context: 0.5, belt: 0.42, large: 0.85, small: 1, loss: 1}, terrain: {context: 0.85, belt: 0.75, large: 0.95, small: 1, loss: 1}};
+  let opac = OPAC.street;
+  const ovb = [[D.ov[0], D.ov[1]], [D.ov[2], D.ov[3]]];
+  for (const l of LAYERS) ov[l] = L.imageOverlay('img/' + l + '-ov.png', ovb, {opacity: opac[l], className: 'px'});
+  function refresh() {
+    const z = map.getZoom(), view = map.getBounds().pad(0.3), detail = z >= DETAIL_ZOOM;
+    for (const l of LAYERS) {
+      const showOv = on[l] && !detail;
+      if (showOv && !map.hasLayer(ov[l])) ov[l].addTo(map);
+      if (!showOv && map.hasLayer(ov[l])) map.removeLayer(ov[l]);
+    }
+    for (const c of D.chunks) {
+      const b = L.latLngBounds([c.b[0], c.b[1]], [c.b[2], c.b[3]]);
+      const vis = detail && view.intersects(b);
+      for (const l of c.l) {
+        const key = l + c.id;
+        if (vis && on[l]) {
+          if (!det[key]) det[key] = L.imageOverlay('img/' + l + '-' + c.id + '.png', b, {opacity: opac[l], className: 'px'});
+          if (!map.hasLayer(det[key])) det[key].addTo(map);
+        } else if (det[key] && map.hasLayer(det[key])) map.removeLayer(det[key]);
+      }
+    }
+    order();
+  }
+  function order() {   // keep forest layers above farmland, vectors above all
+    for (const l of LAYERS) { if (on[l]) { if (map.hasLayer(ov[l])) ov[l].bringToFront(); for (const k in det) if (k.startsWith(l) && map.hasLayer(det[k])) det[k].bringToFront(); } }
+  }
+  map.on('zoomend moveend', refresh);
+
+  const roads = L.geoJSON(D.roads, {interactive: false, style: f => ({color: '#9a8f80', weight: f.properties.k === 'secondary' ? 1.2 : 2, opacity: 0.85})});
+  const MAJOR = new Set(['Nyeri', 'Karatina', 'Murang\'a', 'Thika', 'Kenol', 'Sagana', 'Maragua', 'Kiganjo', 'Mweiga', 'Naro Moru', 'Nanyuki', 'Kerugoya', 'Gatura', 'Karuri', 'Njabini', 'Kutus']);
+  const mk = (t, cls) => L.marker([t[0], t[1]], {interactive: false, icon: L.divIcon({className: '', html: '<div class="town ' + cls + '">' + esc(t[2]) + '</div>', iconSize: null})});
+  const towns = L.layerGroup(D.towns.filter(t => MAJOR.has(t[2])).map(t => mk(t, '')));
+  const minor = L.layerGroup(D.towns.filter(t => !MAJOR.has(t[2])).map(t => mk(t, 'minor')));
+  let roadsOn = false;
+  const minorRefresh = () => { const want = roadsOn && map.getZoom() >= 11; if (want && !map.hasLayer(minor)) minor.addTo(map); if (!want && map.hasLayer(minor)) map.removeLayer(minor); };
+  map.on('zoomend', minorRefresh);
+  const pane = map.createPane('vec'); pane.style.zIndex = 450;
+  const outline = L.geoJSON(D.outline, {pane: 'vec', interactive: false, style: {color: '#0d3b48', weight: 2.2, fill: false}}).addTo(map);
+  const byKey = {};
+  const wards = L.geoJSON(D.wards, {pane: 'vec', style: f => ({color: '#0d3b48', weight: 0.7, opacity: 0.55, dashArray: '3 3', fillColor: '#0d3b48', fillOpacity: 0}),
+    onEachFeature: (f, lyr) => {
+      byKey[f.properties.n + '|' + f.properties.c] = lyr;
+      lyr.on('click', ev => { L.popup().setLatLng(ev.latlng).setContent(wardHTML(f.properties, ev.latlng.lat, ev.latlng.lng, 'pop')).openOn(map); });
+      lyr.on('mouseover', () => lyr.setStyle({fillOpacity: 0.08, opacity: 0.9})); lyr.on('mouseout', () => wards.resetStyle(lyr));
+    }}).addTo(map);
+  const ranks = L.layerGroup(D.wards.features.filter(f => f.properties.r).map(f => {
+    const c = byKey[f.properties.n + '|' + f.properties.c].getBounds().getCenter();
+    return L.marker(c, {pane: 'vec', icon: L.divIcon({className: '', html: '<div class="rank">' + esc(f.properties.r) + '</div>', iconSize: [22, 22], iconAnchor: [11, 11]}),
+      keyboard: false}).on('click', () => pick(f.properties.n + '|' + f.properties.c));
+  })).addTo(map);
+
+
+  // layer toggles
+  for (const box of document.querySelectorAll('#layers input')) box.addEventListener('change', () => {
+    if (box.dataset.l) { on[box.dataset.l] = box.checked; refresh(); }
+    else if (box.dataset.v === 'wards') { for (const g of [wards, ranks]) box.checked ? g.addTo(map) : map.removeLayer(g); }
+  });
+  // background: OSM street map, or terrain shading with our own roads and towns
+  function setBase(b) {
+    base = b; opac = OPAC[b];
+    if (b === 'street') { map.removeLayer(terrain); street.addTo(map); street.bringToBack(); roadsOn = false; for (const g of [roads, towns]) map.removeLayer(g); }
+    else { map.removeLayer(street); terrain.addTo(map); terrain.bringToBack(); roadsOn = true; for (const g of [roads, towns]) g.addTo(map); }
+    for (const l of LAYERS) ov[l].setOpacity(opac[l]);
+    for (const k in det) det[k].setOpacity(opac[k.replace(/\d+$/, '')]);
+    minorRefresh();
+  }
+  for (const r of document.querySelectorAll('input[name=base]')) r.addEventListener('change', () => r.checked && setBase(r.value));
+
+  // ward picker and ranked list
+  const feats = D.wards.features.slice().sort((a, b) => a.properties.c.localeCompare(b.properties.c) || a.properties.n.localeCompare(b.properties.n));
+  const sel = $('#ward');
+  for (const cn of ['Murang\'a', 'Nyeri']) {
+    const og = document.createElement('optgroup'); og.label = cn + ' County';
+    for (const f of feats.filter(f => f.properties.c === cn)) { const o = document.createElement('option'); o.value = f.properties.n + '|' + cn; o.textContent = f.properties.n; og.appendChild(o); }
+    sel.appendChild(og);
+  }
+  const slug = k => k.split('|')[0].toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const bySlug = {}; for (const k in byKey) bySlug[slug(k)] = k;
+  function pick(key, fromHash) {
+    const lyr = byKey[key]; if (!lyr) { $('#card').innerHTML = ''; return; }
+    sel.value = key;
+    if (!fromHash && location.hash !== '#' + slug(key)) location.hash = slug(key);
+    const c = lyr.getBounds().getCenter();
+    $('#card').innerHTML = wardHTML(lyr.feature.properties, c.lat, c.lng, 'card');
+    map.fitBounds(lyr.getBounds(), {padding: [30, 30], maxZoom: 14});
+    if (!fromHash && matchMedia('(max-width:860px)').matches) document.querySelector('.mapwrap').scrollIntoView({behavior: 'smooth'});
+  }
+  sel.addEventListener('change', () => pick(sel.value));
+  const top = D.wards.features.filter(f => f.properties.r).sort((a, b) => a.properties.r - b.properties.r);
+  $('#top').innerHTML = top.map(f => { const p = f.properties; return '<li><button type="button" data-k="' + esc(p.n + '|' + p.c) + '"><i>' + esc(p.r) + '</i><div><b>' + esc(p.n) + '</b><span>' + esc(p.c) + '</span></div><small>' + fmt(p.s) + ' ha patches</small></button></li>'; }).join('');
+  for (const b of document.querySelectorAll('#top button')) b.addEventListener('click', () => pick(b.dataset.k));
+
+  const fromHash = () => { const k = bySlug[location.hash.slice(1)]; if (k) pick(k, true); };
+  window.addEventListener('hashchange', fromHash);
+  fromHash();
+  refresh(); minorRefresh();
+  status.remove();
+  new ResizeObserver(() => map.invalidateSize()).observe($('#map'));
+}).catch(err => { status.textContent = 'The map data could not be loaded (' + err.message + '). Please reload the page.'; });
+}
+</script>
+</body>
+</html>
