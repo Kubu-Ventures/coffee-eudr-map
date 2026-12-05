@@ -27,7 +27,9 @@ h2{font-size:14px;font-weight:600;color:var(--navy);margin:28px 0 10px;padding-b
 .drop span{color:var(--body);font-size:14px}
 .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px}
 button{font:inherit;font-size:15px;font-weight:600;border-radius:4px;padding:10px 16px;min-height:44px;cursor:pointer;border:1px solid var(--navy);background:var(--navy);color:#fff}
-button.ghost{background:#fff;color:var(--navy)}
+button.ghost,.btn.ghost{background:#fff;color:var(--navy)}
+.btn{display:inline-flex;align-items:center;font-size:15px;font-weight:600;border-radius:4px;padding:10px 16px;min-height:44px;border:1px solid var(--navy);background:var(--navy);color:#fff;text-decoration:none}
+.get{background:var(--soft);border-left:3px solid var(--teal);padding:12px 16px;font-size:14px;color:var(--body)}.get p{margin:0 0 8px}.get #getlead{color:var(--ink);font-weight:600}
 button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 .priv{font-size:13.5px;color:var(--body);margin-top:10px;display:flex;gap:8px;align-items:flex-start}
 .priv b{color:var(--navy)}
@@ -81,7 +83,7 @@ summary{cursor:pointer;color:var(--navy);font-weight:600}
 <div class="wrap">
   <div class="brand"><b>Origin</b><span><a href="./">Coffee and the EU forest map</a> · Register check · December 2026</span></div>
   <h1>Check a farm register for EUDR in a minute</h1>
-  <p class="lead">Drop in a society or supplier register. Every farm is checked for the errors that stop buyers from accepting the data, and farms in Nyeri and Murang'a are checked against the EU forest map at 10 m. You get a farm-by-farm result and a geolocation file of the farms that pass.</p>
+  <p class="lead">Drop in a society or supplier register. Every farm is checked for the errors that stop buyers from accepting the data, and farms in Nyeri and Murang'a are checked against the EU forest map at 10 m. You get a farm-by-farm result on a map, and we return the cleaned register and geolocation file.</p>
 
   <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose a register file">
     <strong>Drop a register here, or click to choose a file</strong>
@@ -107,9 +109,12 @@ summary{cursor:pointer;color:var(--navy);font-weight:600}
         <div class="legend"><span><i style="background:var(--ok)"></i>Ready</span><span><i style="background:var(--fix)"></i>Fixed</span><span><i style="background:var(--chk)"></i>Needs field check</span><span><i style="background:var(--risk)"></i>Forest risk</span><span><i class="sq" style="background:#2e6b3f"></i>EU map forest 2020</span><span><i class="sq" style="background:#d6127e"></i>Tree-cover loss 2021 to 2024</span></div>
       </div>
       <div><h2 style="margin-top:0">Problems found</h2><ul class="probs" id="probs"></ul>
-        <h2>Download</h2>
-        <div class="dl"><button id="dlcsv">Checked register (CSV)</button><button class="ghost" id="dlgeo">EUDR geolocation file (GeoJSON)</button></div>
-        <p class="note" id="dlnote"></p>
+        <h2>Get the cleaned register and your EUDR file</h2>
+        <div class="get"><p id="getlead"></p>
+          <p>Send us this register and within a week we return the fixed register, a field plan for the flagged farms and the geolocation file for TRACES. The first 100 farms are free.</p>
+          <div class="dl"><a class="btn" id="mail" href="#">Email the register</a><a class="btn ghost" id="wa" href="#" target="_blank" rel="noopener">WhatsApp us</a></div>
+          <p class="note" style="margin-top:8px">collins.kubu@gmail.com · +254 743 868 407</p>
+        </div>
       </div>
     </div>
     <h2>Farm by farm</h2>
@@ -386,7 +391,7 @@ const COL = {READY: '#2f8f7a', FIXED: '#5b8fb9', 'NEEDS FIELD CHECK': '#d98a00',
 const satLink = (lat, lng) => 'https://www.google.com/maps/@' + lat.toFixed(5) + ',' + lng.toFixed(5) + ',400m/data=!3m1!1e3';
 let filter = 'ALL', markers = new Map();
 function render(R) {
-  result = R; window.__result = R;
+  result = R; document.body.dataset.done = R.out.length;
   const o = R.out, n = s => o.filter(x => x.status === s).length;
   const farms = o.length - n('REMOVED'), cleared = n('READY') + n('FIXED');
   const fig = (v, l, c) => '<div><strong style="color:' + c + '">' + fmt(v) + '</strong><span>' + l + '</span></div>';
@@ -397,7 +402,11 @@ function render(R) {
   const pc = new Map();
   for (const x of o) for (const p of x.problems) { let k = p.replace(/ \(.*$/, ''); if (/^Same GPS point/.test(k)) k = 'Two farms share one GPS point'; if (/^Location rounded/.test(k)) k = 'Location rounded to too few decimals'; if (/does not fit/.test(k)) k = 'Area does not fit the number of trees'; if (/single point/.test(k)) k = 'Farm of 4 ha or more sent as a point'; if (/km from the rest/.test(k)) k = 'Location far from the rest of the register'; pc.set(k, (pc.get(k) || 0) + 1); }
   $('#probs').innerHTML = [...pc].sort((a, b) => b[1] - a[1]).map(([k, v]) => '<li><span>' + esc(k) + '</span><b>' + v + '</b></li>').join('') || '<li><span>No problems found</span><b>0</b></li>';
-  $('#dlnote').textContent = 'The geolocation file holds the ' + fmt(cleared) + ' farms that passed every check, in WGS84 with 6 decimals, as points under 4 ha and boundaries otherwise, ready for upload to TRACES.';
+  const need = farms - cleared;
+  $('#getlead').textContent = fmt(cleared) + ' farms are ready for an EUDR file' + (need ? ' and ' + fmt(need) + ' need a visit, a boundary or a closer look.' : '.');
+  const msg = 'Hello Collins, I ran the Origin register check on ' + (fname || 'our register') + ' (' + fmt(farms) + ' farms: ' + fmt(cleared) + ' ready, ' + fmt(n('NEEDS FIELD CHECK')) + ' need a field check, ' + fmt(n('FOREST RISK')) + ' forest risk). I would like the cleaned register and EUDR file.';
+  $('#mail').href = 'mailto:collins.kubu@gmail.com?subject=' + encodeURIComponent('Register check: ' + (fname || 'farm register')) + '&body=' + encodeURIComponent(msg + '\n\nPlease attach the register to this email.\n\nName:\nOrganisation:\nPhone:');
+  $('#wa').href = 'https://wa.me/254743868407?text=' + encodeURIComponent(msg);
   const counts = {ALL: o.length}; for (const x of o) counts[x.status] = (counts[x.status] || 0) + 1;
   $('#filters').innerHTML = [['ALL', 'All'], ['FOREST RISK', 'Forest risk'], ['NEEDS FIELD CHECK', 'Field check'], ['FIXED', 'Fixed'], ['READY', 'Ready'], ['REMOVED', 'Removed']].filter(([k]) => counts[k]).map(([k, l]) => '<button data-f="' + k + '" aria-pressed="' + (filter === k) + '">' + l + ' (' + counts[k] + ')</button>').join('');
   drawTable(); $('#res').hidden = false; drawMap();
@@ -438,24 +447,6 @@ async function drawMap() {
     L.imageOverlay(cv.toDataURL(), [[n + T * TM.dy, w], [n, w + T * TM.dx]], {pane: 'forest', className: 'px', interactive: false}).addTo(ovgroup);
   }
 }
-
-/* ---------- downloads ---------- */
-function save(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
-const base = () => fname.replace(/\.[^.]+$/, '') || 'register';
-$('#dlcsv').onclick = () => {
-  const q = v => { v = String(v ?? ''); return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
-  const head = [...table.head, 'status', 'problem', 'action', 'lat_clean', 'lon_clean', 'area_ha', 'forest_2020', 'forest_share', 'loss_after_2020'];
-  const lines = [head.map(q).join(',')];
-  for (const x of [...result.out].sort((a, b) => a.i - b.i)) lines.push([...x.raw, x.status, x.problems.join('; '), x.actions.join('; '), x.lat != null ? x.lat.toFixed(6) : '', x.lon != null ? x.lon.toFixed(6) : '', x.ha ? x.ha.toFixed(2) : '', x.forest || '', x.fshare != null ? x.fshare.toFixed(3) : '', x.lshare ? 'yes' : (x.lshare === 0 ? 'no' : '')].map(q).join(','));
-  save(base() + '_checked.csv', '﻿' + lines.join('\r\n'), 'text/csv');
-};
-$('#dlgeo').onclick = () => {
-  const r6 = v => Math.round(v * 1e6) / 1e6;
-  const feats = result.out.filter(x => (x.status === 'READY' || x.status === 'FIXED') && x.lon != null).map(x => ({type: 'Feature',
-    properties: Object.assign({ProducerCountry: result.country, ProductionPlace: String(x.id)}, x.ha ? {Area: Math.round(x.ha * 1000) / 1000} : {}),
-    geometry: x.ring ? {type: 'Polygon', coordinates: [x.ring.map(p => [r6(p[0]), r6(p[1])])]} : {type: 'Point', coordinates: [r6(x.lon), r6(x.lat)]}}));
-  save(base() + '_eudr.geojson', JSON.stringify({type: 'FeatureCollection', features: feats}), 'application/geo+json');
-};
 
 /* ---------- wiring ---------- */
 const drop = $('#drop'), file = $('#file');

@@ -24,4 +24,4 @@ Prepared by Origin Apex Solutions Africa Limited, Nairobi, Kenya. December 2026.
 
 ## Register check
 
-`check.html` checks a society or supplier farm register (CSV or Excel) for the errors that stop EUDR data being accepted, and runs the EU forest map check for farms in Nyeri and Murang'a. Everything runs in the browser and the register is never uploaded. `tiles/` holds the EU forest map (JRC GFC2020 v4) and Hansen tree-cover loss for 2021 to 2024 on the 10 m grid, as greyscale PNG tiles: 85 = forest in 2020, 170 = loss, 255 = both.
+`check.html` checks a society or supplier farm register (CSV or Excel) and shows, farm by farm, the errors that stop EUDR data being accepted, and runs the EU forest map check for farms in Nyeri and Murang'a. Everything runs in the browser and the register is never uploaded. `tiles/` holds the EU forest map (JRC GFC2020 v4) and Hansen tree-cover loss for 2021 to 2024 on the 10 m grid, as greyscale PNG tiles: 85 = forest in 2020, 170 = loss, 255 = both.
