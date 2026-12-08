@@ -2,7 +2,11 @@
 
 An interactive map of how much farmland in the coffee belt of Nyeri and Murang'a counties, Kenya, is classed as forest on the EU reference map for the EU Deforestation Regulation (EUDR), and where forest on that map was lost after 2020.
 
-Live map: https://kubu-ventures.github.io/coffee-eudr-map/
+Live map: https://origin-hq.github.io/coffee-eudr-map/
+
+Register check: https://origin-hq.github.io/coffee-eudr-map/check.html
+
+The same site also stays at https://kubu-ventures.github.io/coffee-eudr-map/, because that address is in briefs and emails already sent.
 
 Open a ward directly by adding its name to the link, for example `#makuyu` or `#kakuzi-mitubiri`.
 
